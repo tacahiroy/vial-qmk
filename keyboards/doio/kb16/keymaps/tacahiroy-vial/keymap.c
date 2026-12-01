@@ -32,30 +32,23 @@
 
 enum layers {
     _BASE,
-    LAYER_CYCLE_START = _BASE,
     _FN,
     _FN1,
     _FN2,
-    LAYER_CYCLE_END = _FN2,
-};
-
-// https://docs.qmk.fm/feature_layers#example-keycode-to-cycle-through-layers
-// Define the keycode, `QK_USER` avoids collisions with existing keycodes
-enum keycodes {
-  PREV_LAYER = QK_USER,
-  NEXT_LAYER = QK_USER,
 };
 
 #define X_ENUM(kc, str) kc,
 enum custom_keycodes {
     STR_START = SAFE_RANGE,
     GEN_STRINGS(X_ENUM)
+    RDP_APP,
+    LOGOFF
 };
 
 #define X_CASE(kc, str)                     \
     case kc:                                \
         if (record->event.pressed) {        \
-            SEND_STRING_DELAY(str, 5);      \
+            SEND_STRING_DELAY(str, 50);     \
         }                                   \
         return false;
 
@@ -68,7 +61,7 @@ enum custom_keycodes {
 
 #ifdef ENCODER_MAP_ENABLE
 const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
-    [_BASE] = { ENCODER_CCW_CW(KC_MPRV, KC_MNXT), ENCODER_CCW_CW(RM_PREV, RM_NEXT), ENCODER_CCW_CW(KC_VOLD, KC_VOLU) },
+    [_BASE] = { ENCODER_CCW_CW(S(KC_TAB), KC_TAB), ENCODER_CCW_CW(RM_PREV, RM_NEXT), ENCODER_CCW_CW(KC_VOLD, KC_VOLU) },
     [_FN]   = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(RM_SATD, RM_SATU), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
     [_FN1]  = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(RM_HUED, RM_HUEU), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
     [_FN2]  = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(RM_VALD, RM_VALU), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
@@ -77,6 +70,25 @@ const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
+        case RDP_APP:
+            if (record->event.pressed) {
+                print("RDP_APP pressed.");
+                if (record->event.pressed) {
+                    tap_code16_delay(G(KC_R), 100); // Intercept tap function
+                    SEND_STRING_DELAY("mstsc", 50);
+                    tap_code16_delay(KC_ENT, 50);
+                }
+            }
+            return false;
+        case LOGOFF:
+            if (record->event.pressed) {
+                print("LOGOFF pressed.");
+                if (record->event.pressed) {
+                    tap_code16_delay(G(KC_R), 100);
+                    SEND_STRING_DELAY("logoff", 50);
+                }
+            }
+            return false;
         GEN_STRINGS(X_CASE)
     }
     return true;
@@ -86,34 +98,34 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
     /*  Row:    0         1        2        3         4      */
     [_BASE] = LAYOUT(
-                STR_P1,    STR_P2,    STR_P3,     STR_P4,     KC_MPLY,
-                STR_P5,    STR_P6A,   STR_P6B,    STR_P7,     RM_TOGG,
-                TO(_FN),   KC_PGDN,   KC_PGUP,    KC_ENT,     KC_MUTE,
-                KC_TAB,    MO(_FN),   MO(_FN1),   MO(_FN2)
+                STR_P1,    STR_P2,    STR_P3,    STR_P4,     KC_MPLY,
+                STR_P5,    STR_P6A,   STR_P6B,   STR_U6D,    RM_TOGG,
+                STR_PT,    RDP_APP,   KC_TAB,    KC_ENT,     KC_MUTE,
+                TO(_FN),   KC_N,      KC_Y,      MO(_FN)
             ),
 
     /*  Row:    0        1        2        3        4       */
     [_FN] = LAYOUT(
                 STR_U1,    STR_U2,    STR_U3,    STR_U4,     _______,
                 STR_U5,    STR_U6A,   STR_U6B,   STR_U7,     _______,
-                TO(_FN1),  _______,   _______,   _______,    _______,
-                _______,   _______,   _______,   _______
+                STR_UT,    _______,   _______,   _______,    _______,
+                TO(_FN1),  _______,   _______,   _______
             ),
 
     /*  Row:    0        1        2        3        4       */
     [_FN1] = LAYOUT(
-                STR_U1,    STR_U2,    STR_U3,    STR_U4,     _______,
-                STR_U5,    STR_U6A,   STR_U6B,   STR_U7,     _______,
-                TO(_FN2),  _______,   _______,   _______,    _______,
-                _______,   _______,   _______,   _______
+                _______,   _______,   _______,   _______,    _______,
+                _______,   _______,   _______,   _______,    _______,
+                _______,   _______,   _______,   _______,    _______,
+                TO(_FN2),  _______,   _______,   _______
             ),
 
     /*  Row:    0        1        2        3        4        */
     [_FN2] = LAYOUT(
-                _______,   _______,   DB_TOGG,   QK_BOOT,    _______,
+                LOGOFF,    _______,   DB_TOGG,   QK_BOOT,    _______,
                 _______,   _______,   _______,   _______,    _______,
-                TO(_BASE), _______,   _______,   _______,    _______,
-                _______,   _______,   _______,   _______
+                _______,   _______,   _______,   _______,    _______,
+                TO(_BASE), _______,   _______,   _______
             ),
 };
 
